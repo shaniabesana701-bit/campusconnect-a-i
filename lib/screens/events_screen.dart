@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../services/supabase_data_service.dart';
+import '../services/auth_service.dart';
 import '../models/event.dart';
+import 'event_form_screen.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -14,11 +17,30 @@ class _EventsScreenState extends State<EventsScreen> {
   String? _error;
   List<Event> _events = [];
   final Set<int> _rsvpInProgress = {};
+  bool _isAdmin = false;
 
   @override
   void initState() {
     super.initState();
     _loadEvents();
+    _loadAdminPermission();
+  }
+
+  Future<void> _loadAdminPermission() async {
+    try {
+      final profile = await AuthService().getMe();
+      if (!mounted) return;
+      setState(() => _isAdmin = profile['role'] == 'admin');
+    } catch (error) {
+      debugPrint('Could not check admin permission: $error');
+    }
+  }
+
+  Future<void> _createEvent() async {
+    final created = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => const EventFormScreen()));
+    if (created == true) await _loadEvents();
   }
 
   Future<void> _loadEvents() async {
@@ -96,6 +118,13 @@ class _EventsScreenState extends State<EventsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Events')),
+      floatingActionButton: _isAdmin
+          ? FloatingActionButton.extended(
+              onPressed: _createEvent,
+              icon: const Icon(Icons.add),
+              label: const Text('Event'),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: _loadEvents,
         child: _events.isEmpty

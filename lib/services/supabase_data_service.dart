@@ -15,6 +15,83 @@ class SupabaseDataService {
 
   final SupabaseClient _client;
 
+  Future<void> createAnnouncement({
+    required String title,
+    required String body,
+    required String category,
+    required bool isPinned,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw StateError('Sign in to create an announcement.');
+    }
+
+    final profile = await _client
+        .from('profiles')
+        .select('name')
+        .eq('id', user.id)
+        .single();
+
+    await _client.from('announcements').insert({
+      'title': title,
+      'body': body,
+      'category': category,
+      'is_pinned': isPinned,
+      'author_id': user.id,
+      'author_name': profile['name'],
+      'author_role': 'admin',
+    });
+  }
+
+  Future<void> createEvent({
+    required String title,
+    required String description,
+    required String location,
+    required String eventDate,
+    required String timeStart,
+    required String category,
+    required int capacity,
+    required bool isFree,
+  }) async {
+    await _client.from('events').insert({
+      'title': title,
+      'description': description,
+      'location': location,
+      'event_date': eventDate,
+      'time_start': timeStart,
+      'category': category,
+      'capacity': capacity,
+      'is_free': isFree,
+    });
+  }
+
+  Future<void> createSharedSchedule({
+    required String dayOfWeek,
+    required String subjectCode,
+    required String subjectName,
+    required String room,
+    required String timeStart,
+    required String timeEnd,
+    required String instructor,
+    required double units,
+    required String schoolYear,
+    required String semester,
+  }) async {
+    await _client.from('class_schedules').insert({
+      'user_id': null,
+      'day_of_week': dayOfWeek,
+      'subject_code': subjectCode,
+      'subject_name': subjectName,
+      'room': room,
+      'time_start': timeStart,
+      'time_end': timeEnd,
+      'instructor': instructor,
+      'units': units,
+      'school_year': schoolYear,
+      'semester': semester,
+    });
+  }
+
   Future<List<Announcement>> getAnnouncements() async {
     final rows = await _client
         .from('announcements')
@@ -95,7 +172,7 @@ class SupabaseDataService {
           'day_of_week, subject_code, subject_name, room, time_start, '
           'time_end, instructor, units, school_year, semester',
         )
-        .eq('user_id', user.id)
+        .or('user_id.is.null,user_id.eq.${user.id}')
         .order('day_of_week', ascending: true)
         .order('time_start', ascending: true);
 

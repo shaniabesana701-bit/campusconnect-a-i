@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../services/supabase_data_service.dart';
+import '../services/auth_service.dart';
 import '../models/schedule.dart';
+import 'schedule_form_screen.dart';
 
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key});
@@ -15,11 +18,30 @@ class _ScheduleScreenState extends State<ScheduleScreen>
   String? _error;
   ScheduleData? _schedule;
   TabController? _tabController;
+  bool _isAdmin = false;
 
   @override
   void initState() {
     super.initState();
     _loadSchedule();
+    _loadAdminPermission();
+  }
+
+  Future<void> _loadAdminPermission() async {
+    try {
+      final profile = await AuthService().getMe();
+      if (!mounted) return;
+      setState(() => _isAdmin = profile['role'] == 'admin');
+    } catch (error) {
+      debugPrint('Could not check admin permission: $error');
+    }
+  }
+
+  Future<void> _createScheduleItem() async {
+    final created = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => const ScheduleFormScreen()));
+    if (created == true) await _loadSchedule();
   }
 
   Future<void> _loadSchedule() async {
@@ -93,21 +115,26 @@ class _ScheduleScreenState extends State<ScheduleScreen>
     }
 
     if (_schedule == null) {
-      return const Scaffold(body: Center(child: Text("No schedule data.")));
+      return Scaffold(
+        appBar: AppBar(title: const Text('Class Schedule')),
+        body: const Center(child: Text('No schedule data.')),
+      );
     }
 
     final days = _schedule!.weeklySchedule;
     final summary = _schedule!.summary;
 
     if (days.isEmpty || _tabController == null) {
-      return const Scaffold(
-        body: Center(child: Text("No schedule data available.")),
+      return Scaffold(
+        appBar: AppBar(title: const Text('Class Schedule')),
+        body: const Center(child: Text('No classes on the shared schedule.')),
+        floatingActionButton: _scheduleActionButton,
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text("Schedule — ${_schedule!.student["name"]}"),
+        title: const Text('Class Schedule'),
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
@@ -134,8 +161,17 @@ class _ScheduleScreenState extends State<ScheduleScreen>
           ),
         ],
       ),
+      floatingActionButton: _scheduleActionButton,
     );
   }
+
+  Widget? get _scheduleActionButton => _isAdmin
+      ? FloatingActionButton.extended(
+          onPressed: _createScheduleItem,
+          icon: const Icon(Icons.add),
+          label: const Text('Add class'),
+        )
+      : null;
 
   Widget _buildDayView(DaySchedule day) {
     if (day.classes.isEmpty) {

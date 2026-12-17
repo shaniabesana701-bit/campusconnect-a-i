@@ -24,8 +24,9 @@ not require a Supabase CLI login token.
 
 The migration is tailored to this app. If your project already has tables with
 these names, review the migration against them before running it. It enables
-Row Level Security; student records and content management are restricted to
-admins, while profiles, schedules, and notifications are restricted to their
+Row Level Security: admins can create announcements, events, and shared class
+schedules; signed-in users can view them, and students can RSVP to events.
+Profiles, personal schedules, and notifications remain restricted to their
 owner. The database starts empty, so add announcements, events, schedules, and
 notifications as needed.
 

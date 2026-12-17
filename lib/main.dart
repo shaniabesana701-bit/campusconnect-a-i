@@ -14,6 +14,7 @@ import 'services/auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'screens/students_screen.dart';
 import 'screens/student_form_screen.dart';
+import 'screens/announcement_form_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -63,26 +64,34 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Announcement> announcements = [];
   bool isLoading = true;
   String? errorMessage;
-  bool _canManageStudents = false;
+  bool _isAdmin = false;
 
   @override
   void initState() {
     super.initState();
     loadAnnouncements();
-    _loadStudentManagementPermission();
+    _loadAdminPermission();
   }
 
-  Future<void> _loadStudentManagementPermission() async {
+  Future<void> _loadAdminPermission() async {
     try {
       final profile = await AuthService().getMe();
       if (!mounted) return;
 
       setState(() {
-        _canManageStudents = profile['role'] == 'admin';
+        _isAdmin = profile['role'] == 'admin';
       });
     } catch (e) {
-      debugPrint('Could not check student management permission: $e');
+      debugPrint('Could not check admin permission: $e');
     }
+  }
+
+  Future<void> _createAnnouncement() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AnnouncementFormScreen()),
+    );
+    if (!mounted) return;
+    if (created == true) await loadAnnouncements();
   }
 
   Future<void> loadAnnouncements() async {
@@ -193,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Navigator.pushNamed(context, '/profile');
               },
             ),
-            if (_canManageStudents)
+            if (_isAdmin)
               ListTile(
                 leading: const Icon(Icons.people),
                 title: const Text('Students'),
@@ -205,6 +214,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+      floatingActionButton: _isAdmin
+          ? FloatingActionButton.extended(
+              onPressed: _createAnnouncement,
+              icon: const Icon(Icons.add),
+              label: const Text('Announcement'),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: loadAnnouncements,
         child: isLoading
