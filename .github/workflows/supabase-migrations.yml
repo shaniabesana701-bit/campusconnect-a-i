@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - supabase/migrations/**
-      - supabase/config.jsonc
   workflow_dispatch:
 
 permissions:
