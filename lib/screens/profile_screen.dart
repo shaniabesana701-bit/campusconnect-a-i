@@ -30,17 +30,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadProfile() async {
-    // Load cached profile first.
-    final cachedUser = await AuthService().getCachedUser();
-
-    if (cachedUser != null && mounted) {
-      _displayUser(cachedUser);
-      setState(() {
-        _isLoading = false;
-      });
-    }
-
-    // Then refresh profile from Laravel.
     try {
       final user = await AuthService().getMe();
 
@@ -57,13 +46,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isLoading = false;
       });
 
-      if (_user == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unable to load profile. Please try again.'),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to load profile: $e')));
     }
   }
 

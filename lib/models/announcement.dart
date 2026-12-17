@@ -49,7 +49,7 @@ class Announcement {
 }
 
 class AnnouncementUser {
-  final int id;
+  final String id;
   final String name;
   final String? role;
 
@@ -57,8 +57,8 @@ class AnnouncementUser {
 
   factory AnnouncementUser.fromJson(Map<String, dynamic> json) {
     return AnnouncementUser(
-      id: int.parse(json['id'].toString()),
-      name: json['name'] ?? '',
+      id: json['id']?.toString() ?? '',
+      name: json['name'] as String? ?? '',
       role: json['role'],
     );
   }

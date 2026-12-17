@@ -5,7 +5,8 @@ import 'screens/login_screen.dart';
 import 'screens/events_screen.dart';
 import 'screens/schedule_screen.dart';
 import 'screens/notifications_screen.dart';
-import 'services/api_service.dart';
+import 'services/supabase_config.dart';
+import 'services/supabase_data_service.dart';
 import 'screens/splash_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/profile_screen.dart';
@@ -14,7 +15,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'screens/students_screen.dart';
 import 'screens/student_form_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.initialize();
   runApp(const ProviderScope(child: CampusConnectApp()));
 }
 
@@ -60,11 +63,26 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Announcement> announcements = [];
   bool isLoading = true;
   String? errorMessage;
+  bool _canManageStudents = false;
 
   @override
   void initState() {
     super.initState();
     loadAnnouncements();
+    _loadStudentManagementPermission();
+  }
+
+  Future<void> _loadStudentManagementPermission() async {
+    try {
+      final profile = await AuthService().getMe();
+      if (!mounted) return;
+
+      setState(() {
+        _canManageStudents = profile['role'] == 'admin';
+      });
+    } catch (e) {
+      debugPrint('Could not check student management permission: $e');
+    }
   }
 
   Future<void> loadAnnouncements() async {
@@ -74,16 +92,12 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final data = await ApiService().getAnnouncements();
+      final data = await SupabaseDataService().getAnnouncements();
 
       if (!mounted) return;
 
       setState(() {
-        announcements = data
-            .map(
-              (item) => Announcement.fromJson(Map<String, dynamic>.from(item)),
-            )
-            .toList();
+        announcements = data;
         isLoading = false;
       });
     } catch (e) {
@@ -179,14 +193,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 Navigator.pushNamed(context, '/profile');
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.people),
-              title: const Text('Students'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, '/students');
-              },
-            ),
+            if (_canManageStudents)
+              ListTile(
+                leading: const Icon(Icons.people),
+                title: const Text('Students'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, '/students');
+                },
+              ),
           ],
         ),
       ),

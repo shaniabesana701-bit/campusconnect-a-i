@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
+  String? _successMessage;
 
   @override
   void dispose() {
@@ -37,10 +39,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _successMessage = null;
     });
 
     try {
-      await AuthService().register(
+      final hasSession = await AuthService().register(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -51,13 +54,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+      if (hasSession) {
+        Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+      } else {
+        setState(() {
+          _successMessage =
+              'Account created. Check your email to confirm it, then sign in.';
+        });
+      }
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = e.message;
+      });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage =
-            'Registration failed. Please check your details and try again.';
+        _errorMessage = e.toString();
       });
     } finally {
       if (mounted) {
@@ -190,6 +205,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Text(
                       _errorMessage!,
                       style: const TextStyle(color: Colors.red),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  if (_successMessage != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      _successMessage!,
+                      style: const TextStyle(color: Colors.green),
                       textAlign: TextAlign.center,
                     ),
                   ],

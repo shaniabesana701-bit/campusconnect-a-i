@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
 
-import '../services/api_service.dart';
+import '../services/supabase_data_service.dart';
 import '../models/notification.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -31,7 +30,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     });
 
     try {
-      final result = await ApiService().getNotifications();
+      final result = await SupabaseDataService().getNotifications();
 
       if (!mounted) return;
 
@@ -42,19 +41,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _unreadCount = result['unread_count'] ?? 0;
         _isLoading = false;
       });
-    } on DioException catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage =
-            e.response?.data['message'] ?? 'Failed to load notifications.';
-        _isLoading = false;
-      });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = 'Something went wrong while loading notifications.';
+        _errorMessage = e.toString();
         _isLoading = false;
       });
     }
@@ -86,7 +77,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     });
 
     try {
-      await ApiService().markNotificationRead(notification.id);
+      await SupabaseDataService().markNotificationRead(notification.id);
     } catch (e) {
       if (!mounted) return;
 
@@ -100,7 +91,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _deleteNotification(AppNotification notification) async {
     try {
-      await ApiService().deleteNotification(notification.id);
+      await SupabaseDataService().deleteNotification(notification.id);
 
       if (!mounted) return;
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
-import '../services/api_service.dart';
+import '../services/supabase_data_service.dart';
 import '../models/event.dart';
 
 class EventsScreen extends StatefulWidget {
@@ -31,7 +30,7 @@ class _EventsScreenState extends State<EventsScreen> {
     });
 
     try {
-      final data = await ApiService().getEvents();
+      final data = await SupabaseDataService().getEvents();
 
       if (!mounted) return;
 
@@ -39,11 +38,11 @@ class _EventsScreenState extends State<EventsScreen> {
         _events = data;
         _isLoading = false;
       });
-    } on DioException catch (e) {
+    } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _error = e.response?.data["message"] ?? "Could not load events.";
+        _error = e.toString();
         _isLoading = false;
       });
     }
@@ -53,7 +52,7 @@ class _EventsScreenState extends State<EventsScreen> {
     setState(() => _rsvpInProgress.add(event.id));
 
     try {
-      await ApiService().rsvpToEvent(event.id);
+      await SupabaseDataService().rsvpToEvent(event.id);
 
       if (!mounted) return;
 
@@ -62,12 +61,12 @@ class _EventsScreenState extends State<EventsScreen> {
       );
 
       await _loadEvents();
-    } on DioException catch (e) {
+    } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.response?.data["message"] ?? "RSVP failed.")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) {
         setState(() => _rsvpInProgress.remove(event.id));

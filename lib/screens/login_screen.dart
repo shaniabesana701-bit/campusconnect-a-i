@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -52,31 +52,11 @@ class _LoginScreenState extends State<LoginScreen> {
       ).showSnackBar(const SnackBar(content: Text('Login successful!')));
 
       Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
-    } on DioException catch (e) {
+    } on AuthException catch (e) {
       if (!mounted) return;
 
-      final statusCode = e.response?.statusCode;
-      final responseData = e.response?.data;
-
       setState(() {
-        if (statusCode == 401) {
-          _passwordError = 'The email or password is incorrect.';
-        } else if (statusCode == 422 &&
-            responseData is Map &&
-            responseData['errors'] is Map) {
-          final errors = responseData['errors'];
-
-          if (errors['email'] != null) {
-            _emailError = errors['email'][0].toString();
-          }
-
-          if (errors['password'] != null) {
-            _passwordError = errors['password'][0].toString();
-          }
-        } else {
-          _passwordError =
-              'Unable to log in. Please check your connection and try again.';
-        }
+        _passwordError = e.message;
       });
     } catch (e) {
       if (!mounted) return;

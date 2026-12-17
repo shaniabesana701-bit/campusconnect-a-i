@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/student.dart';
 import '../providers/student_provider.dart';
-import 'package:dio/dio.dart';
 
 class StudentFormScreen extends ConsumerStatefulWidget {
   final Student? student;
@@ -94,23 +94,9 @@ class _StudentFormScreenState extends ConsumerState<StudentFormScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      String errorMessage = 'Something went wrong. Please try again.';
-
-      if (e is DioException) {
-        final responseData = e.response?.data;
-
-        if (responseData is Map) {
-          if (responseData['errors'] is Map) {
-            final errors = responseData['errors'] as Map;
-
-            errorMessage = errors.values
-                .expand((messages) => messages is List ? messages : [messages])
-                .join('\n');
-          } else if (responseData['message'] != null) {
-            errorMessage = responseData['message'].toString();
-          }
-        }
-      }
+      final errorMessage = e is PostgrestException
+          ? e.message
+          : 'Something went wrong. Please try again.';
 
       if (mounted) {
         setState(() {

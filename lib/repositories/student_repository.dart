@@ -1,8 +1,8 @@
 import '../models/student.dart';
-import '../services/api_service.dart';
+import '../services/supabase_data_service.dart';
 
 class StudentRepository {
-  final ApiService _apiService = ApiService();
+  final SupabaseDataService _dataService = SupabaseDataService();
 
   // GET STUDENTS WITH SEARCH AND PAGINATION
   Future<Map<String, dynamic>> getStudents({
@@ -10,7 +10,7 @@ class StudentRepository {
     int perPage = 10,
     String? search,
   }) {
-    return _apiService.getStudents(
+    return _dataService.getStudents(
       page: page,
       perPage: perPage,
       search: search,
@@ -19,16 +19,16 @@ class StudentRepository {
 
   // CREATE STUDENT
   Future<Student> createStudent(Student student) {
-    return _apiService.createStudent(student);
+    return _dataService.createStudent(student);
   }
 
   // UPDATE STUDENT
   Future<Student> updateStudent(int id, Student student) {
-    return _apiService.updateStudent(id, student);
+    return _dataService.updateStudent(id, student);
   }
 
   // DELETE STUDENT
   Future<void> deleteStudent(int id) {
-    return _apiService.deleteStudent(id);
+    return _dataService.deleteStudent(id);
   }
 }

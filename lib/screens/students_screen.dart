@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/student.dart';
 import '../providers/student_provider.dart';
+import '../services/auth_service.dart';
 import 'student_detail_screen.dart';
 
 class StudentsScreen extends ConsumerStatefulWidget {
@@ -25,6 +26,7 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _isDeleting = false;
+  bool _isAdmin = false;
   String? _error;
   String _currentSearch = '';
 
@@ -58,6 +60,14 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
     });
 
     try {
+      final profile = await AuthService().getMe();
+      if (profile['role'] != 'admin') {
+        throw StateError(
+          'Student records are available to administrators only.',
+        );
+      }
+      _isAdmin = true;
+
       final result = await ref
           .read(studentRepositoryProvider)
           .getStudents(page: 1, perPage: 10, search: _currentSearch);
@@ -207,10 +217,12 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openStudentForm,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _isAdmin
+          ? FloatingActionButton(
+              onPressed: _openStudentForm,
+              child: const Icon(Icons.add),
+            )
+          : null,
       body: Column(
         children: [
           Padding(

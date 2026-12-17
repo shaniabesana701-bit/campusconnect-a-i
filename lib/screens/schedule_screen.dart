@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
-import '../services/api_service.dart';
+import '../services/supabase_data_service.dart';
 import '../models/schedule.dart';
 
 class ScheduleScreen extends StatefulWidget {
@@ -25,7 +24,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
 
   Future<void> _loadSchedule() async {
     try {
-      final data = await ApiService().getSchedule();
+      final data = await SupabaseDataService().getSchedule();
 
       if (!mounted) return;
 
@@ -47,11 +46,11 @@ class _ScheduleScreenState extends State<ScheduleScreen>
           initialIndex: _getTodayIndex(data.weeklySchedule),
         );
       });
-    } on DioException catch (e) {
+    } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _error = e.response?.data["message"] ?? "Could not load schedule.";
+        _error = e.toString();
         _isLoading = false;
       });
     }

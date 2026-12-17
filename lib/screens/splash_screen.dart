@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth_service.dart';
 
@@ -21,39 +19,18 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkAuthStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
-    debugPrint(
-      'SPLASH CHECK: Token exists = ${token != null && token.isNotEmpty}',
-    );
-
-    // No token: go to login.
-    if (token == null || token.isEmpty) {
+    if (!AuthService().hasSession) {
       _goTo('/login');
       return;
     }
 
-    // Token exists: verify it with Laravel.
     try {
       await AuthService().getMe();
-      debugPrint('SPLASH CHECK: Token accepted by Laravel');
       _goTo('/home');
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 401) {
-        debugPrint('SPLASH CHECK: Token rejected (401)');
-        await AuthService().clearAuthData();
-        _goTo('/login');
-      } else {
-        if (mounted) {
-          setState(() {
-            _error = 'Cannot connect to server. Please try again.';
-          });
-        }
-      }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'Something went wrong. Please try again.';
+          _error = e.toString();
         });
       }
     }
@@ -83,7 +60,6 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
             const SizedBox(height: 48),
-
             if (_error == null)
               const CircularProgressIndicator()
             else ...[
