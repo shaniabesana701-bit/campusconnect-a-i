@@ -5,30 +5,44 @@ the Flutter Web build in `build/web`; it does not deploy the Windows desktop app
 
 ## Supabase setup
 
-1. In Supabase, open **SQL Editor** and run
-   `supabase/migrations/20261217110000_initial_schema.sql`.
-   This schema is tailored to this app. If your project already has tables
-   with these names, review the migration against them before running it.
-2. In **Project Settings → API**, copy the project URL and publishable key.
-   The legacy `anon` key can also be used as the publishable key. Never use a
-   `service_role` or secret key in this app.
-3. In **Authentication → URL Configuration**, set the Site URL to your Vercel
-   domain and add that domain to the allowed redirect URLs.
-4. Create an account in the app. To give your account student-management access,
-   run this in the SQL Editor, replacing the email:
+1. Install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+2. From the repository root, initialize the local CLI config if it is not
+   already present, then log in and link the project:
 
-   ```sql
-   update public.profiles
-   set role = 'admin'
-   where id = (
-     select id from auth.users where email = 'you@example.com'
-   );
+   ```sh
+   supabase init
+   supabase login
+   supabase link --project-ref YOUR_PROJECT_REF
    ```
 
-The migration enables Row Level Security. Student records and content
-management are restricted to admins; profiles, schedules, and notifications are
-restricted to their owner. The database starts empty, so add announcements,
-events, schedules, and notifications in Supabase as needed.
+3. Apply the checked-in migration through the CLI:
+
+   ```sh
+   supabase db push --remote
+   ```
+
+`supabase link` uses the Session Pooler by default. Do not pass `--skip-pooler`
+(that selects a direct database connection). Enter the database password only
+in the local CLI prompt; do not commit it or put it in Flutter/Vercel settings.
+
+The migration is tailored to this app. If your project already has tables with
+these names, review the migration against them before pushing. It enables Row
+Level Security; student records and content management are restricted to
+admins, while profiles, schedules, and notifications are restricted to their
+owner. The database starts empty, so add announcements, events, schedules, and
+notifications as needed.
+
+After applying the migration, create an account in the app. To give your
+account student-management access, change its `role` to `admin` in the
+Supabase Table Editor, or run this once in SQL Editor, replacing the email:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id from auth.users where email = 'you@example.com'
+);
+```
 
 ## Deploy the Flutter web app to Vercel
 
