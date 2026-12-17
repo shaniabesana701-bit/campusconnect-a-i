@@ -5,29 +5,26 @@ the Flutter Web build in `build/web`; it does not deploy the Windows desktop app
 
 ## Supabase setup
 
-1. Install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
-2. From the repository root, initialize the local CLI config if it is not
-   already present, then log in and link the project:
+### Configure automatic migrations
 
-   ```sh
-   supabase init
-   supabase login
-   supabase link --project-ref YOUR_PROJECT_REF
-   ```
+The GitHub Actions workflow applies migrations on pushes to `main` that change
+`supabase/migrations`. It connects through the Supabase Session Pooler and does
+not require a Supabase CLI login token.
 
-3. Apply the checked-in migration through the CLI:
-
-   ```sh
-   supabase db push --remote
-   ```
-
-`supabase link` uses the Session Pooler by default. Do not pass `--skip-pooler`
-(that selects a direct database connection). Enter the database password only
-in the local CLI prompt; do not commit it or put it in Flutter/Vercel settings.
+1. In Supabase, open **Connect** and choose the **Session Pooler** connection
+   string (session mode, port `5432`). Replace its password placeholder with
+   your database password; URL-encode special characters in the password.
+2. In GitHub, open the repository's **Settings → Secrets and variables →
+   Actions → New repository secret**. Name it `SUPABASE_DB_URL` and use the full
+   Session Pooler URI as its value. Do not commit this URI or put it in a
+   Flutter/Vercel client-side variable.
+3. After the secret is saved, open **Actions → Deploy Supabase migrations →
+   Run workflow** to apply the initial migration. Future migration-file pushes
+   to `main` run automatically.
 
 The migration is tailored to this app. If your project already has tables with
-these names, review the migration against them before pushing. It enables Row
-Level Security; student records and content management are restricted to
+these names, review the migration against them before running it. It enables
+Row Level Security; student records and content management are restricted to
 admins, while profiles, schedules, and notifications are restricted to their
 owner. The database starts empty, so add announcements, events, schedules, and
 notifications as needed.
@@ -43,6 +40,15 @@ where id = (
   select id from auth.users where email = 'you@example.com'
 );
 ```
+
+### Configure the Flutter client
+
+In Supabase **Project Settings → API**, copy the project URL and publishable
+key. The legacy `anon` key can also be used as the publishable key. Never use a
+`service_role` or secret key in this app.
+
+In **Authentication → URL Configuration**, set the Site URL to your Vercel
+domain and add that domain to the allowed redirect URLs.
 
 ## Deploy the Flutter web app to Vercel
 

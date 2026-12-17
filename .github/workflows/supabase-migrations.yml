@@ -1,0 +1,32 @@
+name: Deploy Supabase migrations
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - supabase/migrations/**
+      - supabase/config.jsonc
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migrations
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations through the Session Pooler
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "Missing the SUPABASE_DB_URL GitHub Actions secret."
+            exit 1
+          fi
+          npx --yes supabase@3.6.0 db push --remote="${SUPABASE_DB_URL}" --skip-vault --yes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
